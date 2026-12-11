@@ -6,6 +6,7 @@ import {
   escapeTableCellPipes,
   renderTableToMarkdown,
 } from './markdown.js'
+import { stringDisplayWidth } from './stringDisplayWidth.js'
 
 function renderInline(node: JSONContent): string {
   if (node.type === 'text') {
@@ -96,6 +97,54 @@ describe('renderTableToMarkdown', () => {
 
     expect(markdown).not.toContain('\u001F')
     expect(markdown).toContain('line one<br>line two')
+  })
+
+  it('pads CJK cells by display width so pipes line up', () => {
+    const markdown = renderTableToMarkdown(
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [
+              { type: 'tableHeader', content: [paragraph('方式')] },
+              { type: 'tableHeader', content: [paragraph('说明')] },
+            ],
+          },
+          {
+            type: 'tableRow',
+            content: [
+              { type: 'tableCell', content: [paragraph('宿主机 RDP')] },
+              { type: 'tableCell', content: [paragraph('首选')] },
+            ],
+          },
+          {
+            type: 'tableRow',
+            content: [
+              { type: 'tableCell', content: [paragraph('向日葵')] },
+              { type: 'tableCell', content: [paragraph('fallback')] },
+            ],
+          },
+        ],
+      },
+      markdownHelpers,
+    )
+
+    const lines = markdown.trim().split('\n')
+    const pipeColumns = lines.map(line => {
+      const columns: number[] = []
+      let prefix = ''
+      for (const char of line) {
+        if (char === '|') {
+          columns.push(stringDisplayWidth(prefix))
+        }
+        prefix += char
+      }
+      return columns
+    })
+    for (const columns of pipeColumns) {
+      expect(columns).toEqual(pipeColumns[0])
+    }
   })
 
   it('preserves an empty paragraph when cellLineSeparator is two newlines', () => {

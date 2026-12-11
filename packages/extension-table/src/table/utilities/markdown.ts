@@ -5,6 +5,7 @@ import {
   normalizeTableCellAlignFromAttributes,
   TableCellAlign,
 } from '../../utils/parseAlign.js'
+import { stringDisplayWidth } from './stringDisplayWidth.js'
 
 export const DEFAULT_CELL_LINE_SEPARATOR = '\u001F'
 
@@ -158,7 +159,7 @@ export function renderTableToMarkdown(
   rows.forEach(r => {
     for (let i = 0; i < columnCount; i += 1) {
       const cell = r[i]?.text || ''
-      const len = cell.length
+      const len = stringDisplayWidth(cell)
       if (len > colWidths[i]) {
         colWidths[i] = len
       }
@@ -169,7 +170,8 @@ export function renderTableToMarkdown(
     }
   })
 
-  const pad = (s: string, width: number) => s + ' '.repeat(Math.max(0, width - s.length))
+  const pad = (s: string, width: number) =>
+    s + ' '.repeat(Math.max(0, width - stringDisplayWidth(s)))
 
   const headerRow = rows[0]
   const hasHeader = headerRow.some(c => c.isHeader)
